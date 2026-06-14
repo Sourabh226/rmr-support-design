@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+{% if errors %}
+<div class="errors"><strong>Please fix the following:</strong>
+  <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% macro val(name) %}{{ (form.get(name) if form else '') or '' }}{% endmacro %}
+
+<form method="post" action="/calculate" id="designForm">
+  <div class="card">
+    <h2>Mine Details</h2>
+    <p class="hint">Identification for the generated report.</p>
+    <div class="grid">
+      <div><label>Mine Name</label><input name="mine_name" value="{{ val('mine_name') }}" placeholder="e.g. Jharia Block-7" required></div>
+      <div><label>Location</label><input name="location" value="{{ val('location') }}" placeholder="e.g. Jharkhand"></div>
+      <div><label>Owner</label><input name="owner" value="{{ val('owner') }}" placeholder="e.g. CIL"></div>
+      <div>
+        <label>Mine Type</label>
+        <select name="mine_type" id="mineType">
+          <option value="coal" {{ 'selected' if val('mine_type')=='coal' }}>Coal</option>
+          <option value="metal" {{ 'selected' if val('mine_type')=='metal' }}>Metal</option>
+        </select>
+      </div>
+      <div><label>Ore Type</label><input name="ore_type" value="{{ val('ore_type') }}" placeholder="e.g. Sub Bituminous"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Geological Parameters</h2>
+    <p class="hint">Enter values for the Ore layer and the Roof / Overburden layer. Each value maps to a rating via the standard tables.</p>
+    <div class="two-col">
+      {% for prefix, heading in [('ore','Ore Layer'), ('roof','Roof / Overburden Layer')] %}
+      <div class="layer-box">
+        <h3>{{ heading }}</h3>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div><label>Layer Thickness <span class="u">(cm, 0–100)</span></label>
+            <input name="{{prefix}}_lt" type="number" step="any" min="0" max="100" value="{{ val(prefix+'_lt') }}" required></div>
+          <div><label>Structural Index <span class="u">(0–16)</span></label>
+            <input name="{{prefix}}_si" type="number" step="1" min="0" max="16" value="{{ val(prefix+'_si') }}" required></div>
+          <div><label>Slake Durability <span class="u">(%, 0–100)</span></label>
+            <input name="{{prefix}}_slake" type="number" step="any" min="0" max="100" value="{{ val(prefix+'_slake') }}" required></div>
+          <div><label>Rock Strength <span class="u">(kg/cm²)</span></label>
+            <input name="{{prefix}}_rock" type="number" step="any" min="0" value="{{ val(prefix+'_rock') }}" required></div>
+          <div style="grid-column:1/-1"><label>Ground Water Seepage <span class="u">(ml/min)</span></label>
+            <input name="{{prefix}}_gw" type="number" step="any" min="0" value="{{ val(prefix+'_gw') }}" required></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Geometry & Combined RMR</h2>
+    <div class="grid">
+      <div><label>Overlying Strata of Ore <span class="u">(m)</span></label>
+        <input name="overlying_strata" type="number" step="any" min="0" value="{{ val('overlying_strata') }}" required></div>
+      <div><label>Intermediate Roof Strata <span class="u">(m)</span></label>
+        <input name="intermediate_roof" type="number" step="any" min="0" value="{{ val('intermediate_roof') }}" required></div>
+      <div><label>Gallery Span Width <span class="u">(m, 4.8–6)</span></label>
+        <input name="gallery_span" type="number" step="any" min="4.8" max="6" value="{{ val('gallery_span') }}" required></div>
+      <div><label>Depth <span class="u">(m)</span></label>
+        <input name="depth" type="number" step="any" min="0" value="{{ val('depth') }}" required></div>
+      <div><label>Mean Density <span class="u">(t/m³)</span></label>
+        <input name="mean_density" type="number" step="any" min="0" value="{{ val('mean_density') }}" required></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Adjustment Conditions</h2>
+    <div class="grid">
+      <div><label>Lateral Stress</label>
+        <select name="lateral_stress">
+          {% for label, f in lateral %}<option value="{{ loop.index }}">{{ label }} (×{{ f }})</option>{% endfor %}
+        </select></div>
+      <div><label>Induced Stress</label>
+        <select name="induced_stress">
+          {% for label, f in induced %}<option value="{{ loop.index }}">{{ label }} (×{{ f }})</option>{% endfor %}
+        </select></div>
+      <div><label>Mining Method</label>
+        <select name="mining_method">
+          {% for label, f in method %}<option value="{{ loop.index }}">{{ label }} (×{{ f }})</option>{% endfor %}
+        </select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Support System</h2>
+    <p class="hint">Bolt count & spacing are auto-optimised so the Factor of Safety lands in 1.45–2.0.</p>
+    <div class="grid">
+      <div><label>Support Type</label>
+        <select name="support_type" id="supportType">
+          <option value="cement">Cement Capsule — 6 tonne</option>
+          <option value="resin">Resin Bolt — 10 tonne</option>
+          <option value="custom">Custom capacity…</option>
+        </select></div>
+      <div id="customWrap" style="display:none">
+        <label>Custom Capacity <span class="u">(tonne)</span></label>
+        <input name="custom_capacity" type="number" step="any" min="0.1" value="{{ val('custom_capacity') }}"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="btn-primary">Calculate Design →</button>
+    <button type="submit" formaction="/pdf" formtarget="_blank" class="btn-ghost">⬇ Download PDF directly</button>
+  </div>
+</form>
+
+<script>
+  const st = document.getElementById('supportType');
+  const cw = document.getElementById('customWrap');
+  function tog(){ cw.style.display = st.value === 'custom' ? '' : 'none'; }
+  st.addEventListener('change', tog); tog();
+</script>
+{% endblock %}
