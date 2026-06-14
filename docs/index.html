@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mine Roof Support Design Portal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root{
+    --navy:#1a3c5e; --navy-d:#142f49; --accent:#2d7dd2; --bg:#f4f6f9;
+    --line:#dbe2ea; --ok:#1f9d55; --warn:#d9822b; --bad:#c0392b; --ink:#243240;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy-d));color:#fff;padding:22px 0}
+  header .wrap{display:flex;align-items:center;gap:14px}
+  header h1{margin:0;font-size:20px;font-weight:700}
+  header p{margin:2px 0 0;font-size:12.5px;opacity:.8}
+  .logo{width:38px;height:38px;border-radius:8px;background:#fff2;display:grid;place-items:center;font-size:20px}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+  main{padding:26px 0 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px;
+        box-shadow:0 1px 3px rgba(20,40,60,.04)}
+  .card h2{margin:0 0 4px;font-size:15px;color:var(--navy);letter-spacing:.3px;text-transform:uppercase}
+  .card .hint{margin:0 0 16px;font-size:12.5px;color:#778}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+  label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;color:#445}
+  label .u{font-weight:400;color:#99a}
+  input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;
+               background:#fff;transition:border .15s,box-shadow .15s}
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #2d7dd222}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:720px){.two-col{grid-template-columns:1fr}}
+  .layer-box{border:1px solid var(--line);border-radius:10px;padding:16px;background:#fafbfc}
+  .layer-box h3{margin:0 0 12px;font-size:13.5px;color:var(--navy)}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+  button,.btn{cursor:pointer;border:none;border-radius:9px;padding:11px 22px;font-size:14px;font-weight:600;
+              text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-family:inherit}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#2369b3}
+  .btn-ghost{background:#eef2f6;color:var(--navy)}
+  .btn-ghost:hover{background:#e2e8ef}
+  .errors{background:#fdecec;border:1px solid #f4c4c4;color:var(--bad);padding:12px 16px;border-radius:9px;
+          margin-bottom:18px;font-size:13px}
+  .errors ul{margin:6px 0 0;padding-left:18px}
+  footer{text-align:center;font-size:12px;color:#9aa;padding:20px}
+  /* results */
+  .result-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px}
+  .badge{padding:6px 14px;border-radius:20px;font-weight:700;font-size:13px;color:#fff}
+  .badge.ok{background:var(--ok)} .badge.warn{background:var(--warn)} .badge.bad{background:var(--bad)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:6px}
+  .kpi{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:14px}
+  .kpi .v{font-size:24px;font-weight:700;color:var(--navy)}
+  .kpi .l{font-size:11.5px;color:#778;text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  thead th{background:var(--navy);color:#fff;font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+  tbody tr:nth-child(even){background:#f7f9fb}
+  td.num,th.num{text-align:center}
+  tr.total td{font-weight:700;background:#eef3f8}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:720px){.split{grid-template-columns:1fr}}
+  #results{display:none}
+  h3.sub{color:var(--navy);font-size:14px;margin:0 0 8px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">⛏️</div>
+  <div><h1>Mine Roof Support Design Portal</h1>
+  <p>Indian RMR method · rating → ARMR → rock load → bolt design → PDF · runs fully in your browser</p></div>
+</div></header>
+
+<main><div class="wrap">
+
+<!-- ============ FORM ============ -->
+<form id="designForm">
+  <div id="errBox" class="errors" style="display:none"></div>
+
+  <div class="card">
+    <h2>Mine Details</h2>
+    <p class="hint">Identification for the generated report.</p>
+    <div class="grid">
+      <div><label>Mine Name</label><input name="mine_name" placeholder="e.g. Jharia Block-7" required></div>
+      <div><label>Location</label><input name="location" placeholder="e.g. Jharkhand"></div>
+      <div><label>Owner</label><input name="owner" placeholder="e.g. CIL"></div>
+      <div><label>Mine Type</label>
+        <select name="mine_type"><option value="coal">Coal</option><option value="metal">Metal</option></select></div>
+      <div><label>Ore Type</label><input name="ore_type" placeholder="e.g. Sub Bituminous"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Geological Parameters</h2>
+    <p class="hint">Enter values for the Ore layer and the Roof / Overburden layer. Each value maps to a rating via the standard tables.</p>
+    <div class="two-col" id="layers"></div>
+  </div>
+
+  <div class="card">
+    <h2>Geometry &amp; Combined RMR</h2>
+    <div class="grid">
+      <div><label>Overlying Strata of Ore <span class="u">(m)</span></label><input name="overlying_strata" type="number" step="any" min="0" required></div>
+      <div><label>Intermediate Roof Strata <span class="u">(m)</span></label><input name="intermediate_roof" type="number" step="any" min="0" required></div>
+      <div><label>Gallery Span Width <span class="u">(m, 4.8–6)</span></label><input name="gallery_span" type="number" step="any" min="4.8" max="6" required></div>
+      <div><label>Depth <span class="u">(m)</span></label><input name="depth" type="number" step="any" min="0" required></div>
+      <div><label>Mean Density <span class="u">(t/m³)</span></label><input name="mean_density" type="number" step="any" min="0" required></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Adjustment Conditions</h2>
+    <div class="grid">
+      <div><label>Lateral Stress</label><select name="lateral_stress" id="latSel"></select></div>
+      <div><label>Induced Stress</label><select name="induced_stress" id="indSel"></select></div>
+      <div><label>Mining Method</label><select name="mining_method" id="methSel"></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Support System</h2>
+    <p class="hint">Bolt count &amp; spacing are auto-optimised so the Factor of Safety lands in 1.45–2.0.</p>
+    <div class="grid">
+      <div><label>Support Type</label>
+        <select name="support_type" id="supportType">
+          <option value="cement">Cement Capsule — 6 tonne</option>
+          <option value="resin">Resin Bolt — 10 tonne</option>
+          <option value="custom">Custom capacity…</option>
+        </select></div>
+      <div id="customWrap" style="display:none"><label>Custom Capacity <span class="u">(tonne)</span></label>
+        <input name="custom_capacity" type="number" step="any" min="0.1"></div>
+    </div>
+  </div>
+
+  <div class="actions"><button type="submit" class="btn-primary">Calculate Design →</button></div>
+</form>
+
+<!-- ============ RESULTS ============ -->
+<div id="results"></div>
+
+</div></main>
+<footer>Browser-only build · Indian RMR method · Auto-optimised FOS target 1.45–2.0</footer>
+
+<script>
+/* ===== Rating lookup tables (from RMR_Data CSVs) ===== */
+const T_LAYER=[[0,0.4,0],[0.4,0.8,1],[0.8,1.2,2],[1.2,2,3],[2,2.5,4],[2.5,3,5],[3,3.3,6],[3.3,3.7,7],[3.7,4.3,8],[4.3,5,9],[5,5.6,10],[5.6,6.2,11],[6.2,6.5,12],[6.5,7.5,13],[7.5,9,14],[9,10.5,15],[10.5,12,16],[12,13.6,17],[13.6,15.3,18],[15.3,17,19],[17,19,20],[19,22,21],[22,25,22],[25,30,23],[30,35,24],[35,40,25],[40,45,26],[45,50,27],[50,60,28],[60,75,29],[75,100,30]];
+const T_SLAKE=[[0,30,0],[30,40,1],[40,50,2],[50,60,3],[60,65,4],[65,70,5],[70,75,6],[75,80,7],[80,85,8],[85,87.4,9],[87.4,89,10],[89,92.2,11],[92.2,94.6,12],[94.6,97,13],[97,97.5,14],[97.5,98,15],[98,98.5,16],[98.5,99,17],[99,99.3,18],[99.3,99.6,19],[99.6,100,20]];
+const T_ROCK=[[0,30,0],[30,65,1],[65,100,2],[100,150,3],[150,200,4],[200,250,5],[250,300,6],[300,375,7],[375,450,8],[450,525,9],[525,600,10],[600,700,11],[700,800,12],[800,900,13],[900,1500,14],[1500,1e27,15]];
+const T_GROUND=[[0,0,10],[0,10,9],[10,20,8],[20,80,7],[80,140,6],[140,200,5],[200,300,4],[300,800,3],[800,2000,2],[2000,5000,1],[5000,1e16,0]];
+const T_STRUCT={0:25,1:24,2:23,3:21,4:19,5:17,6:16,7:14,8:13,9:12,10:11,11:9,12:8,13:7,14:5,15:3,16:1};
+
+const LATERAL=[["Small Stress",0.9],["Medium Stress",0.8],["High Stress",0.7],["Unknown Data",0.9]];
+const INDUCED=[["No adjacent working in the seam",1.0],["Extraction area within 20-40 m in the same seam",0.9],["Extraction area within 10-20 m in the same seam",0.75],["Working with 10-20 m parting",0.9],["Working within 3-10 m parting",0.75],["Unknown Data",0.85]];
+const METHOD=[["Mechanised working / Continuous miner",1.1],["Undercut and blasting",1.0],["Blasting off the solid",0.9],["Unknown Data",0.9]];
+const SUPPORTS={cement:["Cement Capsule",6.0],resin:["Resin Bolt",10.0]};
+
+function rangeLookup(t,v){for(const[lo,hi,r]of t){if(lo<=v&&v<=hi)return r;}return null;}
+const layerRating=v=>rangeLookup(T_LAYER,v);
+const slakeRating=v=>rangeLookup(T_SLAKE,v);
+const rockRating=v=>rangeLookup(T_ROCK,v);
+const groundRating=v=>rangeLookup(T_GROUND,v);
+const structRating=v=>(v in T_STRUCT)?T_STRUCT[v]:null;
+
+function classify(a){
+  if(90<a&&a<=100)return"EXCELLENT";
+  if(80<=a&&a<=90)return"VERY GOOD";
+  if(60<a&&a<80)return"GOOD";
+  if(40<a&&a<=60)return"FAIR";
+  if(20<a&&a<=40)return"POOR";
+  if(0<a&&a<=20)return"VERY POOR";
+  return"INVALID (RMR out of range)";
+}
+function optGallery(span,load,cap){
+  let best=null;
+  for(let n=1;n<200;n++){const sp=span/n;const lp=(n*cap)/(span*sp);const fos=lp/load;
+    if(!best||Math.abs(fos-1.7)<Math.abs(best.fos-1.7))best={bolts:n,spacing:sp,fos,load_provided:lp};
+    if(fos>=1.45&&fos<=2.0)return{bolts:n,spacing:sp,fos,load_provided:lp};}
+  return best;
+}
+function optJunction(span,load,cap){
+  let best=null;
+  for(let row=1;row<60;row++){const sp=span/row;const lp=(row*cap)/(span*sp);const fos=lp/load;
+    if(!best||Math.abs(fos-1.7)<Math.abs(best.fos-1.7))best={row,spacing:sp,fos,load_provided:lp};
+    if(fos>=1.45&&fos<=2.0)return{row,spacing:sp,fos,load_provided:lp};}
+  return best;
+}
+function boltLength(span,mt,crmr){
+  let f;
+  if(20<=crmr&&crmr<=80){const bin=span/3;
+    f=(mt===1)?(bin+Math.pow(span,2/3))/2:(bin+(span*((100-crmr)/100))/2)/2;}
+  else{f=(mt===1)?Math.pow(span,2/3):(span*((100-crmr)/100))/2;}
+  return Math.round(f*1000)/1000;
+}
+
+function runDesign(p){
+  const mt=p.mine_type;
+  const ratings=[],rmr=[];
+  for(const L of [p.ore,p.roof]){
+    const r={ltr:layerRating(L.lt),sr:structRating(L.si),sdr:slakeRating(L.slake),rsr:rockRating(L.rock),gsr:groundRating(L.gw)};
+    ratings.push(r); rmr.push(r.ltr+r.sr+r.sdr+r.rsr+r.gsr);
+  }
+  const t1=p.overlying_strata,t2=p.intermediate_roof,span=p.gallery_span;
+  const crmr=(t1<=span)?((rmr[0]*t1)+(rmr[1]*(span-t1)))/span:rmr[0];
+
+  const adj=[]; const d=p.depth;
+  const df=d<250?1:d<400?0.9:d<600?0.8:0.7;
+  let armr=crmr*df; adj.push(["Depth",d+" m",armr]);
+  armr*=LATERAL[p.lateral_stress-1][1]; adj.push(["Lateral Stress",LATERAL[p.lateral_stress-1][0],armr]);
+  armr*=INDUCED[p.induced_stress-1][1]; adj.push(["Induced Stress",INDUCED[p.induced_stress-1][0],armr]);
+  armr*=METHOD[p.mining_method-1][1];   adj.push(["Mining Method",METHOD[p.mining_method-1][0],armr]);
+  if(span>=4.8&&span<=6)armr*=0.85; adj.push(["Gallery Width",span+" m",armr]);
+  const cls=classify(armr);
+
+  const md=p.mean_density; let loadH=null,rlg;
+  if(mt===1){loadH=span*(1.7-0.037*armr+0.0002*armr*armr);rlg=md*loadH;}
+  else{rlg=((100-armr)/armr)*span*md;}
+  const rlj=rlg*1.414;
+
+  let cap,supLabel;
+  if(p.support_type==="custom"){cap=p.custom_capacity;supLabel="Custom Support ("+cap+" tonne)";}
+  else{[supLabel,cap]=SUPPORTS[p.support_type];}
+
+  const g=optGallery(span,rlg,cap), j=optJunction(span,rlj,cap);
+  return {mine_name:p.mine_name,location:p.location,owner:p.owner,
+    mine_type_label:mt===1?"Coal Mine":"Metal Mine",ore_type:p.ore_type,
+    ratings,rmr_ore:rmr[0],rmr_roof:rmr[1],t1,t2,span,crmr,depth:d,adjustments:adj,
+    final_armr:armr,classification:cls,mean_density:md,rock_load_gallery:rlg,rock_load_junction:rlj,
+    support_label:supLabel,support_capacity:cap,
+    gallery:g,junction:{row:j.row,total:j.row*j.row,spacing:j.spacing,fos:j.fos,load_provided:j.load_provided},
+    bolt_length:boltLength(span,mt,crmr)};
+}
+
+/* ===== build the dynamic form bits ===== */
+const layersHtml=[["ore","Ore Layer"],["roof","Roof / Overburden Layer"]].map(([pre,head])=>`
+  <div class="layer-box"><h3>${head}</h3>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div><label>Layer Thickness <span class="u">(cm, 0–100)</span></label><input name="${pre}_lt" type="number" step="any" min="0" max="100" required></div>
+      <div><label>Structural Index <span class="u">(0–16)</span></label><input name="${pre}_si" type="number" step="1" min="0" max="16" required></div>
+      <div><label>Slake Durability <span class="u">(%, 0–100)</span></label><input name="${pre}_slake" type="number" step="any" min="0" max="100" required></div>
+      <div><label>Rock Strength <span class="u">(kg/cm²)</span></label><input name="${pre}_rock" type="number" step="any" min="0" required></div>
+      <div style="grid-column:1/-1"><label>Ground Water Seepage <span class="u">(ml/min)</span></label><input name="${pre}_gw" type="number" step="any" min="0" required></div>
+    </div></div>`).join("");
+document.getElementById("layers").innerHTML=layersHtml;
+const opt=(arr)=>arr.map(([l,f],i)=>`<option value="${i+1}">${l} (×${f})</option>`).join("");
+latSel.innerHTML=opt(LATERAL); indSel.innerHTML=opt(INDUCED); methSel.innerHTML=opt(METHOD);
+const st=document.getElementById("supportType"),cw=document.getElementById("customWrap");
+st.addEventListener("change",()=>cw.style.display=st.value==="custom"?"":"none");
+
+/* ===== validation + submit ===== */
+function parseForm(fd){
+  const errors=[];
+  const num=(k,label,lo,hi,int=false)=>{
+    let v=parseFloat(fd.get(k)); if(int)v=parseInt(fd.get(k),10);
+    if(isNaN(v)){errors.push(label+": enter a valid number.");return null;}
+    if(lo!=null&&v<lo)errors.push(label+": must be ≥ "+lo+".");
+    if(hi!=null&&v>hi)errors.push(label+": must be ≤ "+hi+".");
+    return v;
+  };
+  const layer=(pre,name)=>({lt:num(pre+"_lt",name+" layer thickness",0,100),si:num(pre+"_si",name+" structural index",0,16,true),
+    slake:num(pre+"_slake",name+" slake durability",0,100),rock:num(pre+"_rock",name+" rock strength",0),gw:num(pre+"_gw",name+" ground water",0)});
+  const st=fd.get("support_type");
+  const p={mine_name:(fd.get("mine_name")||"").trim()||"Unnamed Mine",
+    location:(fd.get("location")||"").trim()||"—",owner:((fd.get("owner")||"").trim().toUpperCase())||"—",
+    mine_type:fd.get("mine_type")==="coal"?1:2,ore_type:(fd.get("ore_type")||"").trim()||"—",
+    ore:layer("ore","Ore"),roof:layer("roof","Roof"),
+    overlying_strata:num("overlying_strata","Overlying strata of ore",0),
+    intermediate_roof:num("intermediate_roof","Intermediate roof strata",0),
+    gallery_span:num("gallery_span","Gallery span width",4.8,6),depth:num("depth","Depth",0),
+    lateral_stress:+fd.get("lateral_stress"),induced_stress:+fd.get("induced_stress"),mining_method:+fd.get("mining_method"),
+    mean_density:num("mean_density","Mean density",0),support_type:st,
+    custom_capacity:st==="custom"?num("custom_capacity","Custom support capacity",0.01):null};
+  // range-table coverage
+  for(const[w,L]of[["Ore",p.ore],["Roof",p.roof]]){
+    if(Object.values(L).includes(null))continue;
+    if(layerRating(L.lt)==null)errors.push(w+": layer thickness out of table range.");
+    if(slakeRating(L.slake)==null)errors.push(w+": slake durability out of table range.");
+    if(rockRating(L.rock)==null)errors.push(w+": rock strength out of table range.");
+    if(groundRating(L.gw)==null)errors.push(w+": ground water out of table range.");
+  }
+  return {p,errors};
+}
+
+let LAST=null;
+document.getElementById("designForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const {p,errors}=parseForm(new FormData(e.target));
+  const eb=document.getElementById("errBox");
+  if(errors.length){eb.style.display="";eb.innerHTML="<strong>Please fix the following:</strong><ul>"+errors.map(x=>"<li>"+x+"</li>").join("")+"</ul>";
+    eb.scrollIntoView({behavior:"smooth"});return;}
+  eb.style.display="none";
+  LAST=runDesign(p);
+  renderResults(LAST);
+});
+
+const f2=x=>x.toFixed(2), f0=x=>x.toFixed(0);
+function renderResults(r){
+  const cls=r.classification;
+  const badge=["EXCELLENT","VERY GOOD","GOOD"].includes(cls)?"ok":(cls==="FAIR"?"warn":"bad");
+  const rb=[["Layer Thickness","ltr"],["Structural","sr"],["Slake Durability","sdr"],["Rock Strength","rsr"],["Ground Water","gsr"]];
+  const div=document.getElementById("results");
+  div.style.display="block";
+  div.innerHTML=`
+  <div class="card">
+    <div class="result-head">
+      <div><h2 style="font-size:18px;text-transform:none">${r.mine_name}</h2>
+      <p class="hint" style="margin:0">${r.owner} · ${r.location} · ${r.mine_type_label} (${r.ore_type})</p></div>
+      <span class="badge ${badge}">${cls}</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">${f2(r.crmr)}</div><div class="l">Combined RMR</div></div>
+      <div class="kpi"><div class="v">${f2(r.final_armr)}</div><div class="l">Final RMR (ARMR)</div></div>
+      <div class="kpi"><div class="v">${f2(r.rock_load_gallery)}</div><div class="l">Rock Load Gallery (t/m²)</div></div>
+      <div class="kpi"><div class="v">${f2(r.rock_load_junction)}</div><div class="l">Rock Load Junction (t/m²)</div></div>
+    </div>
+  </div>
+  <div class="card"><h2>Rating Breakdown</h2><table>
+    <thead><tr><th>Parameter</th><th class="num">Ore</th><th class="num">Roof / Overburden</th></tr></thead><tbody>
+    ${rb.map(([lab,k])=>`<tr><td>${lab}</td><td class="num">${f0(r.ratings[0][k])}</td><td class="num">${f0(r.ratings[1][k])}</td></tr>`).join("")}
+    <tr class="total"><td>RMR (sum)</td><td class="num">${f0(r.rmr_ore)}</td><td class="num">${f0(r.rmr_roof)}</td></tr>
+  </tbody></table></div>
+  <div class="card"><h2>RMR Adjustments</h2><table>
+    <thead><tr><th>Step</th><th>Condition</th><th class="num">ARMR after</th></tr></thead><tbody>
+    <tr><td>Combined RMR</td><td>—</td><td class="num">${f2(r.crmr)}</td></tr>
+    ${r.adjustments.map(([n,c,v])=>`<tr><td>${n}</td><td>${c}</td><td class="num">${f2(v)}</td></tr>`).join("")}
+    <tr class="total"><td>Final RMR</td><td>${cls}</td><td class="num">${f2(r.final_armr)}</td></tr>
+  </tbody></table></div>
+  <div class="card"><h2>Support Design — ${r.support_label} (${r.support_capacity} t)</h2>
+    <div class="split">
+      <div><h3 class="sub">Gallery</h3><table><tbody>
+        <tr><td>Bolts required</td><td class="num">${r.gallery.bolts}</td></tr>
+        <tr><td>Bolt spacing</td><td class="num">${f2(r.gallery.spacing)} m</td></tr>
+        <tr><td>Support load provided</td><td class="num">${f2(r.gallery.load_provided)} t/m²</td></tr>
+        <tr class="total"><td>Factor of Safety</td><td class="num">${f2(r.gallery.fos)}</td></tr>
+      </tbody></table></div>
+      <div><h3 class="sub">Junction</h3><table><tbody>
+        <tr><td>Bolt grid</td><td class="num">${r.junction.row} × ${r.junction.row} = ${r.junction.total}</td></tr>
+        <tr><td>Bolt spacing</td><td class="num">${f2(r.junction.spacing)} m</td></tr>
+        <tr><td>Support load provided</td><td class="num">${f2(r.junction.load_provided)} t/m²</td></tr>
+        <tr class="total"><td>Factor of Safety</td><td class="num">${f2(r.junction.fos)}</td></tr>
+      </tbody></table></div>
+    </div>
+    <p class="hint" style="margin-top:14px">Recommended bolt length: <strong style="color:var(--navy)">${r.bolt_length} m</strong></p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn-primary" onclick="downloadPDF()">⬇ Download PDF Report</button>
+    <button type="button" class="btn-ghost" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ Back to form</button>
+  </div>`;
+  div.scrollIntoView({behavior:"smooth"});
+}
+
+/* ===== PDF (jsPDF + autotable) ===== */
+function downloadPDF(){
+  const r=LAST; if(!r)return;
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:"pt",format:"a4"});
+  const navy=[26,60,94]; let y=48;
+  doc.setFontSize(18);doc.setTextColor(...navy);doc.text("Mine Roof Support Design Report",40,y);
+  y+=18;doc.setFontSize(10);doc.setTextColor(90);
+  doc.text(`${r.mine_name}  |  ${r.owner}  |  ${r.location}`,40,y);
+  const tbl=(head,body,startY)=>{doc.autoTable({head:[head],body,startY,theme:"grid",
+    headStyles:{fillColor:navy,fontSize:9},bodyStyles:{fontSize:9},margin:{left:40,right:40}});return doc.lastAutoTable.finalY;};
+  y=tbl(["Mine Information",""],[
+    ["Mine Type",`${r.mine_type_label} : ${r.ore_type}`],["Overlying strata of ore",`${r.t1} m`],
+    ["Intermediate roof strata",`${r.t2} m`],["Gallery span width",`${r.span} m`],
+    ["Depth",`${r.depth} m`],["Mean density",`${r.mean_density} t/m³`]],y+12);
+  const rb=[["Layer Thickness","ltr"],["Structural","sr"],["Slake Durability","sdr"],["Rock Strength","rsr"],["Ground Water","gsr"]];
+  y=tbl(["Parameter","Ore","Roof/Overburden"],
+    rb.map(([l,k])=>[l,f0(r.ratings[0][k]),f0(r.ratings[1][k])]).concat([["RMR (sum)",f0(r.rmr_ore),f0(r.rmr_roof)]]),y+14);
+  y=tbl(["Step","Condition","ARMR after"],
+    [["Combined RMR","—",f2(r.crmr)]].concat(r.adjustments.map(([n,c,v])=>[n,c,f2(v)]))
+    .concat([["Final RMR",r.classification,f2(r.final_armr)]]),y+14);
+  y=tbl(["Result",""],[
+    ["Final RMR (ARMR)",f2(r.final_armr)],["Rock Mass Class",r.classification],
+    ["Rock Load @ Gallery",f2(r.rock_load_gallery)+" t/m²"],["Rock Load @ Junction",f2(r.rock_load_junction)+" t/m²"]],y+14);
+  y=tbl(["Support Design",""],[
+    ["Support type",`${r.support_label} (${r.support_capacity} t)`],
+    ["Gallery — bolts required",`${r.gallery.bolts}`],["Gallery — bolt spacing",`${f2(r.gallery.spacing)} m`],
+    ["Gallery — Factor of Safety",f2(r.gallery.fos)],
+    ["Junction — bolt grid",`${r.junction.row} × ${r.junction.row} = ${r.junction.total}`],
+    ["Junction — bolt spacing",`${f2(r.junction.spacing)} m`],["Junction — Factor of Safety",f2(r.junction.fos)],
+    ["Recommended bolt length",`${r.bolt_length} m`]],y+14);
+  doc.setFontSize(8);doc.setTextColor(140);
+  doc.text("Generated "+new Date().toLocaleString()+" · Indian RMR method · FOS target 1.45–2.0",40,doc.lastAutoTable.finalY+24);
+  doc.save(r.mine_name.replace(/ /g,"_")+"_support_report.pdf");
+}
+</script>
+</body>
+</html>
